@@ -7,9 +7,15 @@ These automotive LCDs feature a large central speed display, peripheral gauges (
 
 This repository contains the full pinout, I2C protocol timing, memory mapping, and example code (for ESP32/Arduino) to bring these screens back to life for sim-racing, custom car gauges, or cyber-deck projects.
 
-![All Segments](assets/01.jpg)
-![Speed](assets/02.jpg)
-![Running demo](assets/03.jpg)
+<p align="center">
+  <img src="assets/01.jpg" width="800" alt="All Segments">
+</p>
+<p align="center">
+  <img src="assets/02.jpg" width="800" alt="Speed">
+</p>
+<p align="center">
+  <img src="assets/03.jpg" width="800" alt="Running demo">
+</p>
 
 ## Hardware Requirements
 - An ESP32 or any Arduino-compatible microcontroller.
@@ -17,19 +23,47 @@ This repository contains the full pinout, I2C protocol timing, memory mapping, a
 - **Optional but recommended**: A boost converter (e.g., MT3608) to provide 7V~9V for the LCD driving voltage.
 
 ### Pinout
-The internal ribbon cable typically uses 5 active pins:
-1. **VDD (ACC)**: 5V Logic power (for I2C pull-ups and internal logic).
-2. **GND**: Common Ground.
-3. **SCL**: I2C Clock (50kHz recommended).
-4. **SDA**: I2C Data.
-5. **V_LCD_PWR**: LCD Driving Voltage. 
-   - *Note*: Connecting this to 5V will work but the screen might be dim. For factory-level contrast, inject 7V~9V directly into this pin. Since VDD remains at 5V, **no I2C logic level shifter is needed**.
+Looking at the screen from the **front** (display side), the 5 pins on the ribbon cable from left to right (1 to 5) are:
+
+| Pin # | Name | Description |
+|---|---|---|
+| **1** | **V_LCD_PWR** | LCD Driving Voltage. *Critical: Connect to 7V~9V (via boost converter) for proper contrast. 5V works but will be dim.* |
+| **2** | **GND** | Common Ground. |
+| **3** | **VDD (ACC)** | 5V Logic power for the internal IC and I2C pull-ups. |
+| **4** | **SCL** | I2C Clock (50kHz required). |
+| **5** | **SDA** | I2C Data. |
+
+> **Voltage Injection Trick**: By keeping Pin 3 (VDD) at 5V, the I2C logic levels remain at a safe 5V. You can safely inject 9V into Pin 1 (V_LCD_PWR) without blowing up your microcontroller or needing an I2C level shifter.
 
 ## Software Protocol
-The internal driver chips (PCF8576 cascaded) use address `0x38`. The panel memory is split into a Main Chip (`0xE0`) and a Sub Chip (`0xCE`). 
+
+### I2C Timing & Configuration
+The internal driver chips (likely cascaded PCF8576/PCF8566 variants) use a unified I2C address `0x38`. The panel memory is logically split into a Main Chip (`0xE0`) and a Sub Chip (`0xCE`). 
+- **Bus Speed**: 50kHz (Standard for these automotive screens).
+- **Multiplexing**: Must be hardcoded to `1:4 Mux, 1/3 Bias` (Command `0xC8`). Using other modes will cause severe ghosting.
+- **Max Payload**: 40 bytes per continuous write.
+
+### The Cascaded Pointer Bug (Critical)
 A critical quirk of this hardware is that the internal memory pointer auto-increments out of bounds across cascaded chips. You **must** explicitly reset the device select pointer (`0x00`) before every 40-byte transmission block.
 
-For a deep dive into the protocol and the exact segment memory map (Byte, Bit), please read the included `CITROEN_C4_LCD_MASTER_DOC.md` (currently available in Chinese in the original repo, translation WIP).
+```cpp
+// Correct sequence to update the screen
+Wire.beginTransmission(0x38);
+Wire.write(0x80); Wire.write(0xE0); // 1. Force select Main Chip
+Wire.write(0x80); Wire.write(0x00); // 2. Force reset RAM pointer to 0
+Wire.write(0x40);                   // 3. Begin data write
+for(int i = 0; i < 40; i++) Wire.write(buffer[i]); // 4. Write exactly 40 bytes
+Wire.endTransmission();
+```
+
+### Display Memory Map Overview
+- **Central Large Speedometer**: Spread across bytes 17 to 21. Uses a custom 7-segment-like structure.
+- **Cruise Control Digits**: Spread across bytes 14 to 17.
+- **RPM Gauge (Top Arc)**: Spread from byte 0 to byte 8.
+- **Fuel Gauge (Right)**: Spread from byte 33 to byte 37.
+- **Water Temp (Left)**: Spread from byte 37 to byte 40.
+
+*For the complete Byte/Bit mapping dictionary of every single segment, please refer to the `examples/BasicSpeedometer` source code.*
 
 ## Quick Start
 Check out the `examples/BasicSpeedometer` folder for a ready-to-flash Arduino sketch.
