@@ -7,9 +7,9 @@ These automotive LCDs feature a large central speed display, peripheral gauges (
 
 This repository contains the full pinout, I2C protocol timing, memory mapping, and example code (for ESP32/Arduino) to bring these screens back to life for sim-racing, custom car gauges, or cyber-deck projects.
 
-![All Segments](assets/screen1.jpg)
-![Speed](assets/wiring.png)
-![Running demo](assets/demo.gif)
+![All Segments](assets/01.jpg)
+![Speed](assets/02.jpg)
+![Running demo](assets/03.jpg)
 
 ## Hardware Requirements
 - An ESP32 or any Arduino-compatible microcontroller.
