@@ -33,6 +33,10 @@ Looking at the screen from the **front** (display side), the 5 pins on the ribbo
 | **4** | **SCL** | I2C Clock (50kHz required). |
 | **5** | **SDA** | I2C Data. |
 
+<p align="center">
+  <img src="assets/pinout.jpg" width="800" alt="Pinout Diagram">
+</p>
+
 > **Voltage Injection Trick**: By keeping Pin 3 (VDD) at 5V, the I2C logic levels remain at a safe 5V. You can safely inject 9V into Pin 1 (V_LCD_PWR) without blowing up your microcontroller or needing an I2C level shifter.
 
 ## Software Protocol
