@@ -3,7 +3,7 @@
 A reverse-engineered library and documentation for driving standard automotive segmented LCDs from the PSA Group (Peugeot/Citroën), specifically the central digital cluster used in models like the Citroën C4 (2004-2010), C-Triomphe, and potentially other similar vehicles using cascaded I2C LCD drivers (like PCF8576/PCF8566).
 
 ## Overview
-These automotive LCDs feature a large central speed display, peripheral gauges (RPM, fuel, water temperature), and various status icons. Out of the factory, they are driven by the car's BSI/CAN bus via an intermediate board. However, the naked LCD panel itself can be driven directly using a standard I2C protocol (5V logic) by connecting directly to the internal ribbon cable.
+These automotive LCDs feature a large central speed display, peripheral gauges (RPM, fuel, water temperature), and various status icons. Out of the factory, they are driven by the car's BSI/CAN bus via an intermediate board. However, the naked LCD panel itself can be driven directly over I2C by connecting to the internal ribbon cable. Based on our actual bench testing, the panel can be brought up with **3.3V logic/power on VDD (ACC)** and **5V on V_LCD_PWR**, so the previously suggested 7V~9V LCD drive voltage is not required for normal operation in our tests.
 
 This repository contains the full pinout, I2C protocol timing, memory mapping, and example code (for ESP32/Arduino) to bring these screens back to life for sim-racing, custom car gauges, or cyber-deck projects.
 
@@ -18,32 +18,32 @@ This repository contains the full pinout, I2C protocol timing, memory mapping, a
 </p>
 
 ## Hardware Requirements
-- An ESP32 or any Arduino-compatible microcontroller.
+- A 3.3V-capable ESP32 or any Arduino-compatible microcontroller.
 - The naked automotive LCD panel (ribbon cable exposed).
-- **Optional but recommended**: A boost converter (e.g., MT3608) to provide 7V~9V for the LCD driving voltage.
+- **Optional only**: a boost converter for higher LCD drive voltage experiments. **In our actual tests, it was not required**; the panel lit and worked with **5V on V_LCD_PWR**.
 
 ### Pinout
 Looking at the screen from the **front** (display side), the 5 pins on the ribbon cable from left to right (1 to 5) are:
 
 | Pin # | Name | Description |
 |---|---|---|
-| **1** | **V_LCD_PWR** | LCD Driving Voltage. *Critical: Connect to 7V~9V (via boost converter) for proper contrast. 5V works but will be dim.* |
+| **1** | **V_LCD_PWR** | LCD driving voltage. **Based on our actual tests, 5V is sufficient to light and use the display normally.** Earlier 7V~9V guidance is not required for the tested setup. |
 | **2** | **GND** | Common Ground. |
-| **3** | **VDD (ACC)** | 5V Logic power for the internal IC and I2C pull-ups. |
-| **4** | **SCL** | I2C Clock (50kHz required). |
+| **3** | **VDD (ACC)** | Logic power for the internal IC and I2C pull-ups. **Based on our actual tests, 3.3V works.** |
+| **4** | **SCL** | I2C Clock. **Based on our actual tests, 100kHz works correctly and is what the current examples use.** |
 | **5** | **SDA** | I2C Data. |
 
 <p align="center">
   <img src="assets/pinout.jpg" width="800" alt="Pinout Diagram">
 </p>
 
-> **Voltage Injection Trick**: By keeping Pin 3 (VDD) at 5V, the I2C logic levels remain at a safe 5V. You can safely inject 9V into Pin 1 (V_LCD_PWR) without blowing up your microcontroller or needing an I2C level shifter.
+> **Practical power note (based on our actual testing):** We successfully powered the panel with **3.3V on Pin 3 (VDD/ACC)** and **5V on Pin 1 (V_LCD_PWR)**. A separate 7V~9V boost supply was **not necessary** in the tested setup. Higher V_LCD experiments may still be possible, but they should be treated as optional, not required.
 
 ## Software Protocol
 
 ### I2C Timing & Configuration
 The internal driver chips (likely cascaded PCF8576/PCF8566 variants) use a unified I2C address `0x38`. The panel memory is logically split into a Main Chip (`0xE0`) and a Sub Chip (`0xCE`). 
-- **Bus Speed**: 50kHz (Standard for these automotive screens).
+- **Bus Speed**: **100kHz in our current tested examples.** Earlier 50kHz guidance is not required for the tested setup.
 - **Multiplexing**: Must be hardcoded to `1:4 Mux, 1/3 Bias` (Command `0xC8`). Using other modes will cause severe ghosting.
 - **Max Payload**: 40 bytes per continuous write.
 
@@ -74,8 +74,8 @@ Check out the `examples/BasicSpeedometer` folder for a ready-to-flash Arduino sk
 
 ```cpp
 #include <Wire.h>
-// Setup I2C at 50kHz
-Wire.begin(SDA_PIN, SCL_PIN, 50000);
+// Setup I2C at 100kHz (used in our current tested setup)
+Wire.begin(SDA_PIN, SCL_PIN, 100000);
 
 // Initialize display and send data...
 ```

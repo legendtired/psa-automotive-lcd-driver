@@ -4,7 +4,8 @@
   and update the main 3-digit speed display safely.
   
   Target Hardware: ESP32 / Arduino
-  LCD Pins: VDD(5V), GND, SDA, SCL, V_LCD(7~9V)
+  Tested wiring (based on our actual bench tests):
+  LCD Pins: VDD(3.3V), GND, SDA, SCL, V_LCD(5V)
 */
 
 #include <Wire.h>
@@ -21,8 +22,8 @@ void setup() {
   Serial.begin(115200);
   delay(1000);
   
-  // Important: Use 50kHz I2C speed to match automotive spec
-  Wire.begin(PIN_SDA, PIN_SCL, 50000);
+  // Based on our actual tests, 100kHz works correctly with this panel
+  Wire.begin(PIN_SDA, PIN_SCL, 100000);
 
   initLCD();
   Serial.println("LCD Initialized.");
