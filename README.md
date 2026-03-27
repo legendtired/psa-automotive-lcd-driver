@@ -3,7 +3,7 @@
 A reverse-engineered library and documentation for driving standard automotive segmented LCDs from the PSA Group (Peugeot/Citroën), specifically the central digital cluster used in models like the Citroën C4 (2004-2010), C-Triomphe, and potentially other similar vehicles using cascaded I2C LCD drivers (like PCF8576/PCF8566).
 
 ## Overview
-These automotive LCDs feature a large central speed display, peripheral gauges (RPM, fuel, water temperature), and various status icons. Out of the factory, they are driven by the car's BSI/CAN bus via an intermediate board. However, the naked LCD panel itself can be driven directly over I2C by connecting to the internal ribbon cable. Based on our actual bench testing, the panel can be brought up with **3.3V logic/power on VDD (ACC)** and **5V on V_LCD_PWR**, so the previously suggested 7V~9V LCD drive voltage is not required for normal operation in our tests.
+These automotive LCDs feature a large central speed display, peripheral gauges (RPM, fuel, water temperature), and various status icons. Out of the factory, they are driven by the car's BSI/CAN bus via an intermediate board. However, the naked LCD panel itself can be driven directly over I2C by connecting to the internal ribbon cable. In our bench tests, the panel worked with **3.3V on VDD (ACC)** and **5V on V_LCD_PWR**.
 
 This repository contains the full pinout, I2C protocol timing, memory mapping, and example code (for ESP32/Arduino) to bring these screens back to life for sim-racing, custom car gauges, or cyber-deck projects.
 
@@ -20,30 +20,28 @@ This repository contains the full pinout, I2C protocol timing, memory mapping, a
 ## Hardware Requirements
 - A 3.3V-capable ESP32 or any Arduino-compatible microcontroller.
 - The naked automotive LCD panel (ribbon cable exposed).
-- **Optional only**: a boost converter for higher LCD drive voltage experiments. **In our actual tests, it was not required**; the panel lit and worked with **5V on V_LCD_PWR**.
+- Optional: a boost converter for higher LCD drive voltage experiments.
 
 ### Pinout
 Looking at the screen from the **front** (display side), the 5 pins on the ribbon cable from left to right (1 to 5) are:
 
 | Pin # | Name | Description |
 |---|---|---|
-| **1** | **V_LCD_PWR** | LCD driving voltage. **Based on our actual tests, 5V is sufficient to light and use the display normally.** Earlier 7V~9V guidance is not required for the tested setup. |
+| **1** | **V_LCD_PWR** | LCD driving voltage. Use **5V** in the tested setup. |
 | **2** | **GND** | Common Ground. |
-| **3** | **VDD (ACC)** | Logic power for the internal IC and I2C pull-ups. **Based on our actual tests, 3.3V works.** |
-| **4** | **SCL** | I2C Clock. **Based on our actual tests, 100kHz works correctly and is what the current examples use.** |
+| **3** | **VDD (ACC)** | Logic power for the internal IC and I2C pull-ups. Use **3.3V** in the tested setup. |
+| **4** | **SCL** | I2C Clock. Use **100kHz** in the current examples. |
 | **5** | **SDA** | I2C Data. |
 
 <p align="center">
   <img src="assets/pinout.jpg" width="800" alt="Pinout Diagram">
 </p>
 
-> **Practical power note (based on our actual testing):** We successfully powered the panel with **3.3V on Pin 3 (VDD/ACC)** and **5V on Pin 1 (V_LCD_PWR)**. A separate 7V~9V boost supply was **not necessary** in the tested setup. Higher V_LCD experiments may still be possible, but they should be treated as optional, not required.
-
 ## Software Protocol
 
 ### I2C Timing & Configuration
 The internal driver chips (likely cascaded PCF8576/PCF8566 variants) use a unified I2C address `0x38`. The panel memory is logically split into a Main Chip (`0xE0`) and a Sub Chip (`0xCE`). 
-- **Bus Speed**: **100kHz in our current tested examples.** Earlier 50kHz guidance is not required for the tested setup.
+- **Bus Speed**: **100kHz** in the current examples and tested setup.
 - **Multiplexing**: Must be hardcoded to `1:4 Mux, 1/3 Bias` (Command `0xC8`). Using other modes will cause severe ghosting.
 - **Max Payload**: 40 bytes per continuous write.
 
